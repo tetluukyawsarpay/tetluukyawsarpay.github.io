@@ -144,7 +144,7 @@ layout: default
   <section class="tlk-featured">
     <div class="tlk-featured-badge">📌 တိုက်ထုတ်ရဲ့ နောက်ဆုံးထွက် စာအုပ်</div>
     <div class="tlk-featured-body">
-      <img src="{{ pinned_book.image }}" alt="{{ pinned_book.title }}" onclick="openModal('modal-{{ pinned_book.id }}')">
+      <img src="{{ pinned_book.image | replace: '.jpg', '.webp' | replace: '.png', '.webp' }}" onerror="this.onerror=null;this.src='{{ pinned_book.image }}'" alt="{{ pinned_book.title }}" onclick="openModal('modal-{{ pinned_book.id }}')">
       <div class="tlk-featured-info">
         <h2 onclick="openModal('modal-{{ pinned_book.id }}')">{{ pinned_book.title }}</h2>
         <p class="tlk-author">✍️ {{ pinned_book.author }}</p>
@@ -170,7 +170,7 @@ layout: default
           {% for book in tlk_books %}
             {% if book.id == bid %}
             <article class="book-card" onclick="openModal('modal-{{ book.id }}')">
-              <div class="cover"><img src="{{ book.image }}" alt="{{ book.title }}" loading="lazy"></div>
+              <div class="cover"><img src="{{ book.image | replace: '.jpg', '.webp' | replace: '.png', '.webp' }}" onerror="this.onerror=null;this.src='{{ book.image }}'" alt="{{ book.title }}" loading="lazy"></div>
               <h4>{{ book.title }}</h4>
               <p class="author">{{ book.author }}</p>
               <p class="price">{{ book.price }}</p>
@@ -199,7 +199,7 @@ layout: default
       {% assign books_newest = tlk_books | reverse %}
       {% for book in books_newest limit:8 %}
       <article class="book-card" onclick="openModal('modal-{{ book.id }}')">
-        <div class="cover"><img src="{{ book.image }}" alt="{{ book.title }}" loading="lazy"></div>
+        <div class="cover"><img src="{{ book.image | replace: '.jpg', '.webp' | replace: '.png', '.webp' }}" onerror="this.onerror=null;this.src='{{ book.image }}'" alt="{{ book.title }}" loading="lazy"></div>
         <h4>{{ book.title }}</h4>
         <p class="author">{{ book.author }}</p>
         <p class="price">{{ book.price }}</p>
@@ -214,7 +214,7 @@ layout: default
     <div class="tlk-grid" id="tlk-grid">
       {% for book in tlk_books %}
       <article class="book-card" data-cats="{{ book.categories }}" data-search="{{ book.title | downcase }} {{ book.author | downcase }}" onclick="openModal('modal-{{ book.id }}')">
-        <div class="cover"><img src="{{ book.image }}" alt="{{ book.title }}" loading="lazy"></div>
+        <div class="cover"><img src="{{ book.image | replace: '.jpg', '.webp' | replace: '.png', '.webp' }}" onerror="this.onerror=null;this.src='{{ book.image }}'" alt="{{ book.title }}" loading="lazy"></div>
         <h4>{{ book.title }}</h4>
         <p class="author">{{ book.author }}</p>
         <p class="price">{{ book.price }}</p>
@@ -246,7 +246,7 @@ layout: default
     <div style="background:var(--tlk-card); border:1px solid var(--tlk-border); border-radius:12px; max-width:620px; margin:40px auto; padding:25px; color:var(--tlk-text); position:relative;">
       <span onclick="closeModal('modal-{{ book.id }}')" style="position:absolute; right:18px; top:12px; font-size:26px; font-weight:bold; color:var(--tlk-muted); cursor:pointer;">&times;</span>
       <div style="text-align:center; margin-bottom:20px;">
-        <a href="{{ book.image }}" target="_blank"><img src="{{ book.image }}" alt="{{ book.title }}" style="max-height:360px; max-width:100%; border-radius:8px; border:1px solid var(--tlk-border);"></a>
+        <a href="{{ book.image }}" target="_blank"><img src="{{ book.image | replace: '.jpg', '.webp' | replace: '.png', '.webp' }}" onerror="this.onerror=null;this.src='{{ book.image }}'" alt="{{ book.title }}" style="max-height:360px; max-width:100%; border-radius:8px; border:1px solid var(--tlk-border);"></a>
       </div>
       <h2 style="color:var(--tlk-blue); margin-top:0; font-size:20px;">{{ book.title }}</h2>
       <p style="color:var(--tlk-accent); font-size:17px; font-weight:bold; margin:5px 0;">💵 ဈေးနှုန်း - {{ book.price }}</p>
