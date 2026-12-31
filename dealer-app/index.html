@@ -81,22 +81,6 @@
     <div class="card"><b>နောက်ဆုံး ပို့မှတ်များ</b><div id="sList"></div></div>
   </section>
 
-  <section id="tab-pay">
-    <div class="card">
-      <b>ငွေရမှတ်</b>
-      <div class="seg" id="pMode">
-        <button data-v="full" class="on">အကုန်ရှင်း</button>
-        <button data-v="credit">အကြွေး ရက်ချိန်း</button>
-        <button data-v="part">ပမာဏရိုက်</button>
-      </div>
-      <div class="calc" id="pFullCalc"></div>
-      <div class="row">
-        <div id="pAmtWrap" style="display:none"><label>ရငွေ (ကျပ်)</label><input id="pAmt" type="number" inputmode="numeric" min="1"></div>
-        <div id="pDueWrap" style="display:none"><label>ရက်ချိန်း</label><input id="pDue" type="date"></div>
-        <div><label>ရက်</label><input id="pDate" type="date"></div>
-      </div>
-      <button class="big" id="pSave">ငွေရမှတ် သိမ်းမည်</button>
-    </div>
     <div class="card"><b>နောက်ဆုံး ငွေရမှတ်များ</b><div id="pList"></div></div>
   </section>
 
@@ -203,8 +187,6 @@ function render(){
   fillDealers(); calc();
   const b = balance($('sDealer').value);
   $('pBal').textContent = `လက်ကျန် ${mm(b.bal)} ကျပ်`;
-  $('pFullCalc').textContent = payMode==='full' ?
-    `အကုန်ရှင်းရင် ${mm(balance($('sDealer').value).bal)} ကျပ်` : '';
   $('sList').innerHTML = '<table>' + db.sends.slice(-10).reverse().map(x=>
     `<tr><td>${x.date}<br>${x.dealer}<br><span class="hint">${x.book} ${x.qty} အုပ် (${x.disc}%)</span></td>
      <td class="n">${mm(x.amount)}</td>
@@ -250,18 +232,11 @@ function render(){
     btn.onclick = () => {
       const x = db.pays.find(v=>v.id==btn.dataset.editPay);
       if (!x) return;
-      editPayId = x.id;
-      $('sDealer').value = x.dealer;
-      $('pDate').value = x.date;
-      payMode = 'part';
-      $('pMode').querySelectorAll('button').forEach(b =>
-        b.classList.toggle('on', b.dataset.v==='part'));
-      $('pAmtWrap').style.display = '';
-      $('pDueWrap').style.display = 'none';
-      $('pAmt').value = x.amount;
-      $('pSave').textContent = 'ငွေရမှတ် ပြင်သိမ်းမည်';
-      render();
-      $('pSave').scrollIntoView();
+      const v = prompt('ရငွေ ပြင်ရန် (ကျပ်)', x.amount);
+      if (v === null) return;
+      const amt = parseInt(v)||0;
+      if (!amt) return alert('ပမာဏ မှားနေတယ်');
+      x.amount = amt; save();
     });
   document.querySelectorAll('[data-del-send]').forEach(btn =>
     btn.onclick = () => { if (confirm('ဒီပို့မှတ် ဖျက်မလား?')){
@@ -284,7 +259,7 @@ $('sPayMode').querySelectorAll('button').forEach(b => b.onclick = () => {
 });
 $('sQty').oninput = calc;
 $('sDealer').onchange = render;
-$('sDate').value = today(); $('pDate').value = today();
+$('sDate').value = today();
 $('sSave').onclick = () => {
   const {q, unit, amount, extras} = calc();
   if (!q && !extras.length) return alert('အုပ်ရေ ထည့်ပါ');
@@ -313,38 +288,6 @@ $('sSave').onclick = () => {
   }
   $('sQty').value = ''; $('extras').innerHTML = '';
   save(); alert('သိမ်းပြီးပြီ');
-};
-$('pMode').querySelectorAll('button').forEach(b => b.onclick = () => {
-  payMode = b.dataset.v;
-  $('pMode').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');
-  $('pAmtWrap').style.display = payMode==='part' ? '' : 'none';
-  $('pDueWrap').style.display = payMode==='credit' ? '' : 'none';
-  render();
-});
-$('pSave').onclick = () => {
-  const dealer = $('sDealer').value;
-  if (payMode === 'credit'){
-    if (!$('pDue').value) return alert('ရက်ချိန်း ရွေးပါ');
-    db.credits = db.credits || [];
-    db.credits.push({id:Date.now(), date:$('pDate').value,
-      dealer, due:$('pDue').value});
-    save(); alert('အကြွေး ရက်ချိန်း မှတ်ပြီးပြီ'); return;
-  }
-  const amt = payMode === 'full'
-    ? balance(dealer).bal
-    : (parseInt($('pAmt').value)||0);
-  if (!amt || amt < 0) return alert('ရငွေ မရှိပါ');
-  if (editPayId && payMode === 'part'){
-    db.pays = db.pays.map(x => x.id===editPayId
-      ? {...x, date:$('pDate').value, dealer, amount:amt} : x);
-    editPayId = null;
-    $('pSave').textContent = 'ငွေရမှတ် သိမ်းမည်';
-  } else {
-    db.pays.push({id:Date.now(), date:$('pDate').value,
-      dealer, amount:amt});
-  }
-  $('pAmt').value = ''; save(); alert('သိမ်းပြီးပြီ');
 };
 $('setSave').onclick = () => {
   db.book = $('setBook').value.trim() || db.book;
