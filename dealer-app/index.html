@@ -268,24 +268,25 @@ $('sSave').onclick = () => {
     qty:q, disc, unit, amount, extras};
   if (editSendId){
     db.sends = db.sends.map(x => x.id===editSendId ? rec : x);
+    db.pays = db.pays.filter(x => x.sendId !== rec.id);
+    db.credits = (db.credits||[]).filter(x => x.sendId !== rec.id);
     editSendId = null;
     $('sSave').textContent = 'ပို့မှတ် သိမ်းမည်';
-  } else {
-    db.sends.push(rec);
-    if (sendPayMode === 'full'){
-      db.pays.push({id:Date.now()+1, date:rec.date,
-        dealer:rec.dealer, amount:balance(rec.dealer).bal});
-    } else if (sendPayMode === 'part'){
-      const amt = parseInt($('sPayAmt').value)||0;
-      if (amt) db.pays.push({id:Date.now()+1, date:rec.date,
-        dealer:rec.dealer, amount:amt});
-    } else if (sendPayMode === 'credit' && $('sPayDue').value){
-      db.credits = db.credits || [];
-      db.credits.push({id:Date.now()+1, date:rec.date,
-        dealer:rec.dealer, due:$('sPayDue').value});
-    }
-    $('sPayAmt').value = '';
+  } else db.sends.push(rec);
+  if (sendPayMode === 'full'){
+    const bal = balance(rec.dealer).bal;
+    if (bal > 0) db.pays.push({id:Date.now()+1, sendId:rec.id,
+      date:rec.date, dealer:rec.dealer, amount:bal});
+  } else if (sendPayMode === 'part'){
+    const amt = parseInt($('sPayAmt').value)||0;
+    if (amt) db.pays.push({id:Date.now()+1, sendId:rec.id,
+      date:rec.date, dealer:rec.dealer, amount:amt});
+  } else if (sendPayMode === 'credit' && $('sPayDue').value){
+    db.credits = db.credits || [];
+    db.credits.push({id:Date.now()+1, sendId:rec.id, date:rec.date,
+      dealer:rec.dealer, due:$('sPayDue').value});
   }
+  $('sPayAmt').value = '';
   $('sQty').value = ''; $('extras').innerHTML = '';
   save(); alert('သိမ်းပြီးပြီ');
 };
