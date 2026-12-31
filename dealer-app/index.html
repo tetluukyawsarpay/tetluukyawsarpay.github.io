@@ -329,7 +329,9 @@ function reportText(){
     lines.push(`${d} — ပို့ ${qty} အုပ် (${mm(x.sent)} ကျပ်)၊ ` +
                `ရပြီး ${mm(x.paid)} ကျပ်၊ ကြွေးကျန် ${mm(x.bal)} ကျပ်`);
   }
-  lines.push('', `စုစုပေါင်း ပို့ပြီး ${mm(tSent)} ကျပ်၊ ရပြီး ${mm(tPaid)} ကျပ်၊ ` +
+  const tQty = db.sends.reduce((a,s)=>a+s.qty,0);
+  lines.push('', `စုစုပေါင်း ပို့ပြီး ${tQty} အုပ် (${mm(tSent)} ကျပ်)၊ ` +
+             `ငွေလက်ငင်း ရပြီး ${mm(tPaid)} ကျပ်၊ ` +
              `ကြွေးကျန် ${mm(tSent-tPaid)} ကျပ်`);
   const recent = [...db.sends.map(x=>({d:x.date,
       t:`${x.date} ပို့ — ${x.dealer} ${x.qty} အုပ် (${x.disc}%)` +
