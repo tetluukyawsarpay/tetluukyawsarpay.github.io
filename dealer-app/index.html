@@ -114,6 +114,7 @@
     <div class="card">
       <b>POS လွှဲဖို့ ဖိုင်ထုတ်</b>
       <button class="big" id="exportBtn">မှတ်တမ်းဖိုင် ထုတ်မည် (JSON)</button>
+      <button class="big" id="resetBtn" style="background:#a33">မှတ်တမ်း အကုန် ဖျက်ပြီး အသစ်စမည်</button>
       <p class="hint">ဒေတာက ဖုန်းထဲမှာပဲ သိမ်းထားတယ်။ ဖုန်းပြောင်းခါနီး ဖိုင်ထုတ်ထားပါ။</p>
     </div>
   </section>
@@ -308,6 +309,11 @@ $('addDealer').onclick = () => {
   if (!n) return;
   if (!db.dealers.includes(n)) db.dealers.push(n);
   $('newDealer').value = ''; save(); alert('ထည့်ပြီးပြီ');
+};
+$('resetBtn').onclick = () => {
+  if (!confirm('ပို့မှတ်၊ ငွေရမှတ်၊ အကြွေးရက်ချိန်း အကုန် ဖျက်မလား? ပြန်ယူလို့ မရဘူး')) return;
+  db.sends = []; db.pays = []; db.credits = [];
+  save(); alert('အသစ် ဖြစ်သွားပြီ');
 };
 $('exportBtn').onclick = () => {
   const blob = new Blob([JSON.stringify(db,null,1)], {type:'application/json'});
