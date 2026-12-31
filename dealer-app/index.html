@@ -65,6 +65,17 @@
         border:1px dashed #b8860b;border-radius:8px;background:#fff;
         margin-top:10px;">+ အခြားစာအုပ် ထပ်ထည့် (တွဲမှာတာ)</button>
       <div class="calc" id="sCalc"></div>
+      <label>ငွေရှင်းပုံ</label>
+      <div class="seg" id="sPayMode">
+        <button data-v="full" class="on">အကုန်ရှင်း</button>
+        <button data-v="credit">အကြွေး ရက်ချိန်း</button>
+        <button data-v="part">ပမာဏရိုက်</button>
+        <button data-v="none">မရှင်းသေး</button>
+      </div>
+      <div class="row">
+        <div id="sPayAmtWrap" style="display:none"><label>ရငွေ (ကျပ်)</label><input id="sPayAmt" type="number" inputmode="numeric" min="1"></div>
+        <div id="sPayDueWrap" style="display:none"><label>ရက်ချိန်း</label><input id="sPayDue" type="date"></div>
+      </div>
       <button class="big" id="sSave">ပို့မှတ် သိမ်းမည်</button>
     </div>
     <div class="card"><b>နောက်ဆုံး ပို့မှတ်များ</b><div id="sList"></div></div>
@@ -144,6 +155,7 @@ function balance(name){
 let disc = 25;
 let payMode = 'full';
 let editSendId = null, editPayId = null;
+let sendPayMode = 'full';
 function extrasData(){
   return [...document.querySelectorAll('.extra-row')].map(r => {
     const title = r.querySelector('.eTitle').value.trim();
@@ -263,6 +275,13 @@ $('sDisc').querySelectorAll('button').forEach(b => b.onclick = () => {
   $('sDisc').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
   b.classList.add('on'); calc();
 });
+$('sPayMode').querySelectorAll('button').forEach(b => b.onclick = () => {
+  sendPayMode = b.dataset.v;
+  $('sPayMode').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  $('sPayAmtWrap').style.display = sendPayMode==='part' ? '' : 'none';
+  $('sPayDueWrap').style.display = sendPayMode==='credit' ? '' : 'none';
+});
 $('sQty').oninput = calc;
 $('sDealer').onchange = render;
 $('sDate').value = today(); $('pDate').value = today();
@@ -276,7 +295,22 @@ $('sSave').onclick = () => {
     db.sends = db.sends.map(x => x.id===editSendId ? rec : x);
     editSendId = null;
     $('sSave').textContent = 'ပို့မှတ် သိမ်းမည်';
-  } else db.sends.push(rec);
+  } else {
+    db.sends.push(rec);
+    if (sendPayMode === 'full'){
+      db.pays.push({id:Date.now()+1, date:rec.date,
+        dealer:rec.dealer, amount:balance(rec.dealer).bal});
+    } else if (sendPayMode === 'part'){
+      const amt = parseInt($('sPayAmt').value)||0;
+      if (amt) db.pays.push({id:Date.now()+1, date:rec.date,
+        dealer:rec.dealer, amount:amt});
+    } else if (sendPayMode === 'credit' && $('sPayDue').value){
+      db.credits = db.credits || [];
+      db.credits.push({id:Date.now()+1, date:rec.date,
+        dealer:rec.dealer, due:$('sPayDue').value});
+    }
+    $('sPayAmt').value = '';
+  }
   $('sQty').value = ''; $('extras').innerHTML = '';
   save(); alert('သိမ်းပြီးပြီ');
 };
