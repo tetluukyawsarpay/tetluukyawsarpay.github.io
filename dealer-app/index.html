@@ -65,6 +65,8 @@
         border:1px dashed #b8860b;border-radius:8px;background:#fff;
         margin-top:10px;">+ အခြားစာအုပ် ထပ်ထည့် (တွဲမှာတာ)</button>
       <div class="calc" id="sCalc"></div>
+      <label>စုစုပေါင်း ပမာဏ (တွဲမှာတာအပါ — မဖြည့်ရင် အပေါ်ကအတိုင်း)</label>
+      <input id="sTotal" type="number" inputmode="numeric" placeholder="ဥပမာ 708000">
       <label>ငွေရှင်းပုံ</label>
       <div class="seg" id="sPayMode">
         <button data-v="full" class="on">အကုန်ရှင်း</button>
@@ -155,12 +157,15 @@ function calc(){
   const unit = Math.round(db.price*(100-disc)/100);
   const ex = extrasData();
   const exAmt = ex.reduce((a,x)=>a+x.amount,0);
-  const total = unit*q + exAmt;
+  const computed = unit*q + exAmt;
+  const override = parseInt($('sTotal').value)||0;
+  const total = override || computed;
   $('sCalc').textContent = total ?
     `ဖြန့်စာအုပ် ${mm(unit*q)}` +
     (exAmt ? ` + အခြား ${mm(exAmt)}` : '') +
-    ` = စုစုပေါင်း ${mm(total)} ကျပ်` : '';
-  return {q, unit, amount:total, extras:ex};
+    ` = စုစုပေါင်း ${mm(total)} ကျပ်` +
+    (override && override!==computed ? ' (ရိုက်ထည့်ထားတဲ့ ပမာဏ)' : '') : '';
+  return {q, unit, amount:total, extras:ex, override};
 }
 $('addExtra').onclick = () => {
   const div = document.createElement('div');
@@ -213,6 +218,7 @@ function render(){
       editSendId = x.id;
       $('sDealer').value = x.dealer;
       $('sQty').value = x.qty; $('sDate').value = x.date;
+      $('sTotal').value = x.override || '';
       disc = x.disc;
       $('sDisc').querySelectorAll('button').forEach(b =>
         b.classList.toggle('on', parseInt(b.dataset.v)===disc));
@@ -258,14 +264,15 @@ $('sPayMode').querySelectorAll('button').forEach(b => b.onclick = () => {
   $('sPayDueWrap').style.display = sendPayMode==='credit' ? '' : 'none';
 });
 $('sQty').oninput = calc;
+$('sTotal').oninput = calc;
 $('sDealer').onchange = render;
 $('sDate').value = today();
 $('sSave').onclick = () => {
-  const {q, unit, amount, extras} = calc();
+  const {q, unit, amount, extras, override} = calc();
   if (!q && !extras.length) return alert('အုပ်ရေ ထည့်ပါ');
   const rec = {id:editSendId || Date.now(), date:$('sDate').value,
     dealer:$('sDealer').value, book:db.book, price:db.price,
-    qty:q, disc, unit, amount, extras};
+    qty:q, disc, unit, amount, extras, override};
   if (editSendId){
     db.sends = db.sends.map(x => x.id===editSendId ? rec : x);
     db.pays = db.pays.filter(x => x.sendId !== rec.id);
@@ -288,6 +295,7 @@ $('sSave').onclick = () => {
   }
   $('sPayAmt').value = '';
   $('sQty').value = ''; $('extras').innerHTML = '';
+  $('sTotal').value = '';
   save(); alert('သိမ်းပြီးပြီ');
 };
 $('setSave').onclick = () => {
