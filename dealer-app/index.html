@@ -143,6 +143,7 @@ function balance(name){
 }
 let disc = 25;
 let payMode = 'full';
+let editSendId = null, editPayId = null;
 function extrasData(){
   return [...document.querySelectorAll('.extra-row')].map(r => {
     const title = r.querySelector('.eTitle').value.trim();
@@ -195,10 +196,12 @@ function render(){
   $('sList').innerHTML = '<table>' + db.sends.slice(-10).reverse().map(x=>
     `<tr><td>${x.date}<br>${x.dealer}<br><span class="hint">${x.book} ${x.qty} အုပ် (${x.disc}%)</span></td>
      <td class="n">${mm(x.amount)}</td>
-     <td><button class="del" data-del-send="${x.id}">✕</button></td></tr>`).join('') + '</table>';
+     <td><button class="del" data-edit-send="${x.id}">✎</button>
+     <button class="del" data-del-send="${x.id}">✕</button></td></tr>`).join('') + '</table>';
   $('pList').innerHTML = '<table>' + db.pays.slice(-10).reverse().map(x=>
     `<tr><td>${x.date}<br>${x.dealer}</td><td class="n">${mm(x.amount)}</td>
-     <td><button class="del" data-del-pay="${x.id}">✕</button></td></tr>`).join('') + '</table>';
+     <td><button class="del" data-edit-pay="${x.id}">✎</button>
+     <button class="del" data-del-pay="${x.id}">✕</button></td></tr>`).join('') + '</table>';
   let total = 0;
   $('balList').innerHTML = '<table><tr><th>ဆိုင်</th><th class="n">ပို့ပြီး</th>' +
     '<th class="n">ရပြီး</th><th class="n">လက်ကျန်</th></tr>' +
@@ -209,6 +212,45 @@ function render(){
   $('balTotal').textContent = `လက်ကျန် စုစုပေါင်း ${mm(total)} ကျပ်`;
   $('setBook').value = db.book; $('setPrice').value = db.price;
   $('reportText').value = reportText();
+  document.querySelectorAll('[data-edit-send]').forEach(btn =>
+    btn.onclick = () => {
+      const x = db.sends.find(v=>v.id==btn.dataset.editSend);
+      if (!x) return;
+      editSendId = x.id;
+      $('sDealer').value = x.dealer;
+      $('sQty').value = x.qty; $('sDate').value = x.date;
+      disc = x.disc;
+      $('sDisc').querySelectorAll('button').forEach(b =>
+        b.classList.toggle('on', parseInt(b.dataset.v)===disc));
+      $('extras').innerHTML = '';
+      for (const e of (x.extras||[])){
+        $('addExtra').onclick();
+        const row = $('extras').lastChild;
+        row.querySelector('.eTitle').value = e.title;
+        row.querySelector('.ePrice').value = e.price;
+        row.querySelector('.eQty').value = e.qty;
+        row.querySelector('.eDisc').value = e.disc;
+      }
+      $('sSave').textContent = 'ပို့မှတ် ပြင်သိမ်းမည်';
+      calc(); window.scrollTo(0,0);
+    });
+  document.querySelectorAll('[data-edit-pay]').forEach(btn =>
+    btn.onclick = () => {
+      const x = db.pays.find(v=>v.id==btn.dataset.editPay);
+      if (!x) return;
+      editPayId = x.id;
+      $('sDealer').value = x.dealer;
+      $('pDate').value = x.date;
+      payMode = 'part';
+      $('pMode').querySelectorAll('button').forEach(b =>
+        b.classList.toggle('on', b.dataset.v==='part'));
+      $('pAmtWrap').style.display = '';
+      $('pDueWrap').style.display = 'none';
+      $('pAmt').value = x.amount;
+      $('pSave').textContent = 'ငွေရမှတ် ပြင်သိမ်းမည်';
+      render();
+      $('pSave').scrollIntoView();
+    });
   document.querySelectorAll('[data-del-send]').forEach(btn =>
     btn.onclick = () => { if (confirm('ဒီပို့မှတ် ဖျက်မလား?')){
       db.sends = db.sends.filter(x=>x.id!=btn.dataset.delSend); save(); }});
@@ -227,8 +269,14 @@ $('sDate').value = today(); $('pDate').value = today();
 $('sSave').onclick = () => {
   const {q, unit, amount, extras} = calc();
   if (!q && !extras.length) return alert('အုပ်ရေ ထည့်ပါ');
-  db.sends.push({id:Date.now(), date:$('sDate').value, dealer:$('sDealer').value,
-    book:db.book, price:db.price, qty:q, disc, unit, amount, extras});
+  const rec = {id:editSendId || Date.now(), date:$('sDate').value,
+    dealer:$('sDealer').value, book:db.book, price:db.price,
+    qty:q, disc, unit, amount, extras};
+  if (editSendId){
+    db.sends = db.sends.map(x => x.id===editSendId ? rec : x);
+    editSendId = null;
+    $('sSave').textContent = 'ပို့မှတ် သိမ်းမည်';
+  } else db.sends.push(rec);
   $('sQty').value = ''; $('extras').innerHTML = '';
   save(); alert('သိမ်းပြီးပြီ');
 };
@@ -253,8 +301,15 @@ $('pSave').onclick = () => {
     ? balance(dealer).bal
     : (parseInt($('pAmt').value)||0);
   if (!amt || amt < 0) return alert('ရငွေ မရှိပါ');
-  db.pays.push({id:Date.now(), date:$('pDate').value,
-    dealer, amount:amt});
+  if (editPayId && payMode === 'part'){
+    db.pays = db.pays.map(x => x.id===editPayId
+      ? {...x, date:$('pDate').value, dealer, amount:amt} : x);
+    editPayId = null;
+    $('pSave').textContent = 'ငွေရမှတ် သိမ်းမည်';
+  } else {
+    db.pays.push({id:Date.now(), date:$('pDate').value,
+      dealer, amount:amt});
+  }
   $('pAmt').value = ''; save(); alert('သိမ်းပြီးပြီ');
 };
 $('setSave').onclick = () => {
