@@ -42,17 +42,14 @@
   <h1>ဖြန့်ချိမှု မှတ်တမ်း</h1>
   <div class="book" id="bookLine"></div>
 </header>
-<nav>
-  <button data-tab="send" class="on">ပို့မှတ်</button>
-  <button data-tab="pay">ငွေရမှတ်</button>
-  <button data-tab="bal">လက်ကျန်</button>
-  <button data-tab="set">ပြင်ရန်</button>
-</nav>
+
 <main>
   <section id="tab-send">
     <div class="card">
       <label>ဆိုင်</label>
       <select id="sDealer"></select>
+      <div class="calc" id="pBal"></div>
+      <b>ပို့မှတ်</b>
       <div class="row">
         <div><label>အုပ်ရေ</label><input id="sQty" type="number" inputmode="numeric" min="1"></div>
         <div><label>ရက်</label><input id="sDate" type="date"></div>
@@ -69,11 +66,9 @@
     <div class="card"><b>နောက်ဆုံး ပို့မှတ်များ</b><div id="sList"></div></div>
   </section>
 
-  <section id="tab-pay" hidden>
+  <section id="tab-pay">
     <div class="card">
-      <label>ဆိုင်</label>
-      <select id="pDealer"></select>
-      <div class="calc" id="pBal"></div>
+      <b>ငွေရမှတ်</b>
       <div class="row">
         <div><label>ရငွေ (ကျပ်)</label><input id="pAmt" type="number" inputmode="numeric" min="1"></div>
         <div><label>ရက်</label><input id="pDate" type="date"></div>
@@ -83,12 +78,12 @@
     <div class="card"><b>နောက်ဆုံး ငွေရမှတ်များ</b><div id="pList"></div></div>
   </section>
 
-  <section id="tab-bal" hidden>
-    <div class="card"><div id="balList"></div>
+  <section id="tab-bal">
+    <div class="card"><b>လက်ကျန်</b><div id="balList"></div>
       <div class="total" id="balTotal"></div></div>
   </section>
 
-  <section id="tab-set" hidden>
+  <section id="tab-set">
     <div class="card">
       <b>ဖြန့်နေတဲ့ စာအုပ်</b>
       <label>အမည်</label><input id="setBook">
@@ -136,7 +131,7 @@ function calc(){
   return {q, unit, amount:unit*q};
 }
 function fillDealers(){
-  for (const id of ['sDealer','pDealer']){
+  for (const id of ['sDealer']){
     const cur = $(id).value;
     $(id).innerHTML = db.dealers.map(d=>`<option>${d}</option>`).join('');
     if (db.dealers.includes(cur)) $(id).value = cur;
@@ -145,7 +140,7 @@ function fillDealers(){
 function render(){
   $('bookLine').textContent = `${db.book} — ${mm(db.price)} ကျပ်`;
   fillDealers(); calc();
-  const b = balance($('pDealer').value);
+  const b = balance($('sDealer').value);
   $('pBal').textContent = `လက်ကျန် ${mm(b.bal)} ကျပ်`;
   $('sList').innerHTML = '<table>' + db.sends.slice(-10).reverse().map(x=>
     `<tr><td>${x.date}<br>${x.dealer}<br><span class="hint">${x.book} ${x.qty} အုပ် (${x.disc}%)</span></td>
@@ -170,20 +165,13 @@ function render(){
     btn.onclick = () => { if (confirm('ဒီငွေရမှတ် ဖျက်မလား?')){
       db.pays = db.pays.filter(x=>x.id!=btn.dataset.delPay); save(); }});
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');
-  for (const t of ['send','pay','bal','set'])
-    $('tab-'+t).hidden = t !== b.dataset.tab;
-  render();
-});
 $('sDisc').querySelectorAll('button').forEach(b => b.onclick = () => {
   disc = parseInt(b.dataset.v);
   $('sDisc').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
   b.classList.add('on'); calc();
 });
 $('sQty').oninput = calc;
-$('pDealer').onchange = render;
+$('sDealer').onchange = render;
 $('sDate').value = today(); $('pDate').value = today();
 $('sSave').onclick = () => {
   const {q, unit, amount} = calc();
@@ -196,7 +184,7 @@ $('pSave').onclick = () => {
   const amt = parseInt($('pAmt').value)||0;
   if (!amt) return alert('ရငွေ ထည့်ပါ');
   db.pays.push({id:Date.now(), date:$('pDate').value,
-    dealer:$('pDealer').value, amount:amt});
+    dealer:$('sDealer').value, amount:amt});
   $('pAmt').value = ''; save(); alert('သိမ်းပြီးပြီ');
 };
 $('setSave').onclick = () => {
