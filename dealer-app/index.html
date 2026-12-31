@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ဖြန့်ချိမှု မှတ်တမ်း</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Pyidaungsu','Myanmar Text',sans-serif; }
+  body { margin:0; background:#f4f1ea; color:#222; }
+  header { background:#5b4326; color:#fff; padding:12px 16px; }
+  header h1 { font-size:19px; margin:0; }
+  header .book { font-size:14px; opacity:.9; margin-top:2px; }
+  nav { display:flex; background:#fff; border-bottom:1px solid #ddd; position:sticky; top:0; }
+  nav button { flex:1; padding:12px 4px; border:0; background:none; font-size:15px; }
+  nav button.on { border-bottom:3px solid #b8860b; font-weight:bold; }
+  main { padding:14px; max-width:640px; margin:auto; }
+  .card { background:#fff; border-radius:10px; padding:14px; margin-bottom:12px;
+          box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  label { display:block; font-size:14px; margin:10px 0 4px; color:#555; }
+  input, select { width:100%; padding:11px; font-size:16px; border:1px solid #ccc;
+                  border-radius:8px; background:#fff; }
+  .row { display:flex; gap:10px; } .row > div { flex:1; }
+  .big { width:100%; padding:14px; font-size:17px; font-weight:bold; border:0;
+         border-radius:10px; background:#b8860b; color:#fff; margin-top:14px; }
+  .calc { font-size:17px; font-weight:bold; margin-top:12px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { padding:9px 6px; border-bottom:1px solid #eee; text-align:left; }
+  td.n, th.n { text-align:right; }
+  .bal { font-weight:bold; color:#8a5a00; }
+  .zero { color:#999; }
+  .del { color:#c0392b; border:0; background:none; font-size:17px; }
+  .total { font-size:17px; font-weight:bold; text-align:right; margin-top:10px; }
+  .hint { font-size:13px; color:#777; }
+  .seg { display:flex; gap:8px; margin-top:4px; }
+  .seg button { flex:1; padding:11px; font-size:16px; border:1px solid #ccc;
+                border-radius:8px; background:#fff; }
+  .seg button.on { background:#b8860b; color:#fff; border-color:#b8860b; font-weight:bold; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ဖြန့်ချိမှု မှတ်တမ်း</h1>
+  <div class="book" id="bookLine"></div>
+</header>
+<nav>
+  <button data-tab="send" class="on">ပို့မှတ်</button>
+  <button data-tab="pay">ငွေရမှတ်</button>
+  <button data-tab="bal">လက်ကျန်</button>
+  <button data-tab="set">ပြင်ရန်</button>
+</nav>
+<main>
+  <section id="tab-send">
+    <div class="card">
+      <label>ဆိုင်</label>
+      <select id="sDealer"></select>
+      <div class="row">
+        <div><label>အုပ်ရေ</label><input id="sQty" type="number" inputmode="numeric" min="1"></div>
+        <div><label>ရက်</label><input id="sDate" type="date"></div>
+      </div>
+      <label>လျော့ %</label>
+      <div class="seg" id="sDisc">
+        <button data-v="20" class="on">20%</button>
+        <button data-v="25">25%</button>
+        <button data-v="0">မလျော့</button>
+      </div>
+      <div class="calc" id="sCalc"></div>
+      <button class="big" id="sSave">ပို့မှတ် သိမ်းမည်</button>
+    </div>
+    <div class="card"><b>နောက်ဆုံး ပို့မှတ်များ</b><div id="sList"></div></div>
+  </section>
+
+  <section id="tab-pay" hidden>
+    <div class="card">
+      <label>ဆိုင်</label>
+      <select id="pDealer"></select>
+      <div class="calc" id="pBal"></div>
+      <div class="row">
+        <div><label>ရငွေ (ကျပ်)</label><input id="pAmt" type="number" inputmode="numeric" min="1"></div>
+        <div><label>ရက်</label><input id="pDate" type="date"></div>
+      </div>
+      <button class="big" id="pSave">ငွေရမှတ် သိမ်းမည်</button>
+    </div>
+    <div class="card"><b>နောက်ဆုံး ငွေရမှတ်များ</b><div id="pList"></div></div>
+  </section>
+
+  <section id="tab-bal" hidden>
+    <div class="card"><div id="balList"></div>
+      <div class="total" id="balTotal"></div></div>
+  </section>
+
+  <section id="tab-set" hidden>
+    <div class="card">
+      <b>ဖြန့်နေတဲ့ စာအုပ်</b>
+      <label>အမည်</label><input id="setBook">
+      <label>မူရင်းဈေး (ကျပ်)</label><input id="setPrice" type="number" inputmode="numeric">
+      <button class="big" id="setSave">သိမ်းမည်</button>
+      <p class="hint">နောက်တစ်ခါ ဖြန့်ရင် ဒီမှာ ပြောင်းလိုက်ပါ။ မှတ်တမ်းဟောင်းတွေ မပြောင်းပါ။</p>
+    </div>
+    <div class="card">
+      <b>ဆိုင် ထပ်ထည့်ရန်</b>
+      <label>ဆိုင်အမည်</label><input id="newDealer">
+      <button class="big" id="addDealer">ထည့်မည်</button>
+    </div>
+    <div class="card">
+      <b>POS လွှဲဖို့ ဖိုင်ထုတ်</b>
+      <button class="big" id="exportBtn">မှတ်တမ်းဖိုင် ထုတ်မည် (JSON)</button>
+      <p class="hint">ဒေတာက ဖုန်းထဲမှာပဲ သိမ်းထားတယ်။ ဖုန်းပြောင်းခါနီး ဖိုင်ထုတ်ထားပါ။</p>
+    </div>
+  </section>
+</main>
+<script>
+const KEY = 'tlk_dealer_v1';
+const DEALERS = ["ပါရမီစာပေ (၂၉ လမ်း)","ပစ်တိုင်းထောင်စာပေ","ကိုလတ်စာပေ","စောဦးစာပေ",
+"နေစေးစာပေ","ကျော်သိန်းစာပေ","စာပေလောက (၂) (၃၃ လမ်း)","စာပေလောက (Junction Square)",
+"အင်းဝစာပေ (MICT)","အင်းဝစာပေ (ပန်းဆိုးတန်း)","အင်းဝစာပေ (လှည်းတန်း)","စိတ်ကူးချိုချို (လှည်းတန်း)",
+"စိတ်ကူးချိုချို (လမ်း ၄၀)","အပါးတော်မြဲ","ကိုထွန်းစာပေ (၃၆လမ်း)","ကိုချင်း",
+"ရာပြည့် (ပန်းဆိုးတန်း)","သတင်းနှင့်စာနယ်ဇင်း (ပန်းဆိုးတန်း)","စာပေဗိမာန်","အုန်းစောစာပေ",
+"မြသက်စာပေ","Genius Book House"];
+let db = JSON.parse(localStorage.getItem(KEY) || 'null') ||
+  { book:'ဗုဒ္ဓဝါဒ နှစ် ၂၅၀၀', price:67000, dealers:DEALERS.slice(),
+    sends:[], pays:[] };
+const $ = id => document.getElementById(id);
+const mm = n => n.toLocaleString('en-US');
+const today = () => new Date().toISOString().slice(0,10);
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); render(); }
+function balance(name){
+  const s = db.sends.filter(x=>x.dealer===name).reduce((a,x)=>a+x.amount,0);
+  const p = db.pays.filter(x=>x.dealer===name).reduce((a,x)=>a+x.amount,0);
+  return {sent:s, paid:p, bal:s-p};
+}
+let disc = 20;
+function calc(){
+  const q = parseInt($('sQty').value)||0;
+  const unit = Math.round(db.price*(100-disc)/100);
+  $('sCalc').textContent = q ? `တစ်အုပ် ${mm(unit)} × ${q} = ${mm(unit*q)} ကျပ်` : '';
+  return {q, unit, amount:unit*q};
+}
+function fillDealers(){
+  for (const id of ['sDealer','pDealer']){
+    const cur = $(id).value;
+    $(id).innerHTML = db.dealers.map(d=>`<option>${d}</option>`).join('');
+    if (db.dealers.includes(cur)) $(id).value = cur;
+  }
+}
+function render(){
+  $('bookLine').textContent = `${db.book} — ${mm(db.price)} ကျပ်`;
+  fillDealers(); calc();
+  const b = balance($('pDealer').value);
+  $('pBal').textContent = `လက်ကျန် ${mm(b.bal)} ကျပ်`;
+  $('sList').innerHTML = '<table>' + db.sends.slice(-10).reverse().map(x=>
+    `<tr><td>${x.date}<br>${x.dealer}<br><span class="hint">${x.book} ${x.qty} အုပ် (${x.disc}%)</span></td>
+     <td class="n">${mm(x.amount)}</td>
+     <td><button class="del" data-del-send="${x.id}">✕</button></td></tr>`).join('') + '</table>';
+  $('pList').innerHTML = '<table>' + db.pays.slice(-10).reverse().map(x=>
+    `<tr><td>${x.date}<br>${x.dealer}</td><td class="n">${mm(x.amount)}</td>
+     <td><button class="del" data-del-pay="${x.id}">✕</button></td></tr>`).join('') + '</table>';
+  let total = 0;
+  $('balList').innerHTML = '<table><tr><th>ဆိုင်</th><th class="n">ပို့ပြီး</th>' +
+    '<th class="n">ရပြီး</th><th class="n">လက်ကျန်</th></tr>' +
+    db.dealers.map(d=>{ const x = balance(d); total += x.bal;
+      return `<tr><td>${d}</td><td class="n">${mm(x.sent)}</td>
+        <td class="n">${mm(x.paid)}</td>
+        <td class="n ${x.bal?'bal':'zero'}">${mm(x.bal)}</td></tr>`; }).join('') + '</table>';
+  $('balTotal').textContent = `လက်ကျန် စုစုပေါင်း ${mm(total)} ကျပ်`;
+  $('setBook').value = db.book; $('setPrice').value = db.price;
+  document.querySelectorAll('[data-del-send]').forEach(btn =>
+    btn.onclick = () => { if (confirm('ဒီပို့မှတ် ဖျက်မလား?')){
+      db.sends = db.sends.filter(x=>x.id!=btn.dataset.delSend); save(); }});
+  document.querySelectorAll('[data-del-pay]').forEach(btn =>
+    btn.onclick = () => { if (confirm('ဒီငွေရမှတ် ဖျက်မလား?')){
+      db.pays = db.pays.filter(x=>x.id!=btn.dataset.delPay); save(); }});
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  for (const t of ['send','pay','bal','set'])
+    $('tab-'+t).hidden = t !== b.dataset.tab;
+  render();
+});
+$('sDisc').querySelectorAll('button').forEach(b => b.onclick = () => {
+  disc = parseInt(b.dataset.v);
+  $('sDisc').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); calc();
+});
+$('sQty').oninput = calc;
+$('pDealer').onchange = render;
+$('sDate').value = today(); $('pDate').value = today();
+$('sSave').onclick = () => {
+  const {q, unit, amount} = calc();
+  if (!q) return alert('အုပ်ရေ ထည့်ပါ');
+  db.sends.push({id:Date.now(), date:$('sDate').value, dealer:$('sDealer').value,
+    book:db.book, price:db.price, qty:q, disc, unit, amount});
+  $('sQty').value = ''; save(); alert('သိမ်းပြီးပြီ');
+};
+$('pSave').onclick = () => {
+  const amt = parseInt($('pAmt').value)||0;
+  if (!amt) return alert('ရငွေ ထည့်ပါ');
+  db.pays.push({id:Date.now(), date:$('pDate').value,
+    dealer:$('pDealer').value, amount:amt});
+  $('pAmt').value = ''; save(); alert('သိမ်းပြီးပြီ');
+};
+$('setSave').onclick = () => {
+  db.book = $('setBook').value.trim() || db.book;
+  db.price = parseInt($('setPrice').value)||db.price;
+  save(); alert('သိမ်းပြီးပြီ');
+};
+$('addDealer').onclick = () => {
+  const n = $('newDealer').value.trim();
+  if (!n) return;
+  if (!db.dealers.includes(n)) db.dealers.push(n);
+  $('newDealer').value = ''; save(); alert('ထည့်ပြီးပြီ');
+};
+$('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(db,null,1)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dealer-records-' + today() + '.json';
+  a.click();
+};
+render();
+</script>
+</body>
+</html>
