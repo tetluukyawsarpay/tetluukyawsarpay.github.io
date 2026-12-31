@@ -60,6 +60,10 @@
         <button data-v="25">25%</button>
         <button data-v="0">မလျော့</button>
       </div>
+      <div id="extras"></div>
+      <button id="addExtra" style="width:100%;padding:11px;font-size:15px;
+        border:1px dashed #b8860b;border-radius:8px;background:#fff;
+        margin-top:10px;">+ အခြားစာအုပ် ထပ်ထည့် (တွဲမှာတာ)</button>
       <div class="calc" id="sCalc"></div>
       <button class="big" id="sSave">ပို့မှတ် သိမ်းမည်</button>
     </div>
@@ -131,12 +135,41 @@ function balance(name){
   return {sent:s, paid:p, bal:s-p};
 }
 let disc = 20;
+function extrasData(){
+  return [...document.querySelectorAll('.extra-row')].map(r => {
+    const title = r.querySelector('.eTitle').value.trim();
+    const price = parseInt(r.querySelector('.ePrice').value)||0;
+    const qty = parseInt(r.querySelector('.eQty').value)||0;
+    const d = parseInt(r.querySelector('.eDisc').value)||0;
+    const unit = Math.round(price*(100-d)/100);
+    return {title, price, qty, disc:d, unit, amount:unit*qty};
+  }).filter(x => x.title && x.qty && x.price);
+}
 function calc(){
   const q = parseInt($('sQty').value)||0;
   const unit = Math.round(db.price*(100-disc)/100);
-  $('sCalc').textContent = q ? `တစ်အုပ် ${mm(unit)} × ${q} = ${mm(unit*q)} ကျပ်` : '';
-  return {q, unit, amount:unit*q};
+  const ex = extrasData();
+  const exAmt = ex.reduce((a,x)=>a+x.amount,0);
+  const total = unit*q + exAmt;
+  $('sCalc').textContent = total ?
+    `ဖြန့်စာအုပ် ${mm(unit*q)}` +
+    (exAmt ? ` + အခြား ${mm(exAmt)}` : '') +
+    ` = စုစုပေါင်း ${mm(total)} ကျပ်` : '';
+  return {q, unit, amount:total, extras:ex};
 }
+$('addExtra').onclick = () => {
+  const div = document.createElement('div');
+  div.className = 'extra-row';
+  div.innerHTML = `<label>အခြားစာအုပ် အမည်</label>
+    <input class="eTitle">
+    <div class="row">
+      <div><label>မူရင်းဈေး</label><input class="ePrice" type="number" inputmode="numeric"></div>
+      <div><label>အုပ်ရေ</label><input class="eQty" type="number" inputmode="numeric"></div>
+      <div><label>လျော့ %</label><input class="eDisc" type="number" inputmode="numeric" value="25"></div>
+    </div>`;
+  $('extras').appendChild(div);
+  div.querySelectorAll('input').forEach(i => i.oninput = calc);
+};
 function fillDealers(){
   for (const id of ['sDealer']){
     const cur = $(id).value;
@@ -182,11 +215,12 @@ $('sQty').oninput = calc;
 $('sDealer').onchange = render;
 $('sDate').value = today(); $('pDate').value = today();
 $('sSave').onclick = () => {
-  const {q, unit, amount} = calc();
-  if (!q) return alert('အုပ်ရေ ထည့်ပါ');
+  const {q, unit, amount, extras} = calc();
+  if (!q && !extras.length) return alert('အုပ်ရေ ထည့်ပါ');
   db.sends.push({id:Date.now(), date:$('sDate').value, dealer:$('sDealer').value,
-    book:db.book, price:db.price, qty:q, disc, unit, amount});
-  $('sQty').value = ''; save(); alert('သိမ်းပြီးပြီ');
+    book:db.book, price:db.price, qty:q, disc, unit, amount, extras});
+  $('sQty').value = ''; $('extras').innerHTML = '';
+  save(); alert('သိမ်းပြီးပြီ');
 };
 $('pSave').onclick = () => {
   const amt = parseInt($('pAmt').value)||0;
@@ -229,7 +263,10 @@ function reportText(){
   lines.push('', `စုစုပေါင်း ပို့ပြီး ${mm(tSent)} ကျပ်၊ ရပြီး ${mm(tPaid)} ကျပ်၊ ` +
              `ကြွေးကျန် ${mm(tSent-tPaid)} ကျပ်`);
   const recent = [...db.sends.map(x=>({d:x.date,
-      t:`${x.date} ပို့ — ${x.dealer} ${x.qty} အုပ် (${x.disc}%) ${mm(x.amount)} ကျပ်`})),
+      t:`${x.date} ပို့ — ${x.dealer} ${x.qty} အုပ် (${x.disc}%)` +
+        ((x.extras||[]).length ?
+          ' + ' + x.extras.map(e=>`${e.title} ${e.qty} အုပ် (${e.disc}%)`).join(', ') : '') +
+        ` = ${mm(x.amount)} ကျပ်`})),
     ...db.pays.map(x=>({d:x.date,
       t:`${x.date} ငွေရ — ${x.dealer} ${mm(x.amount)} ကျပ်`})) ]
     .sort((a,b)=>a.d<b.d?1:-1).slice(0,15);
